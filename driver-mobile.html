@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Campus Shuttle - Driver</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary-fixed": "#ff7a2c","secondary-container": "#c5d0ff","surface-dim": "#d6d4d3","tertiary-dim": "#6b4900","on-background": "#2f2e2e","surface-container-low": "#f3f0ef","on-secondary-fixed-variant": "#0042c9","on-primary": "#fff0ea","surface-container-lowest": "#ffffff","secondary-fixed": "#c5d0ff","on-tertiary": "#fff1df","tertiary-container": "#f7b21f","on-secondary": "#f2f1ff","on-error-container": "#520c00","outline-variant": "#afacac","on-error": "#ffefec","surface-container": "#eae7e7","error-dim": "#b92902","surface-variant": "#dfdcdc","on-primary-fixed": "#000000","on-secondary-fixed": "#002a88","secondary-fixed-dim": "#b3c1ff","on-surface-variant": "#5c5b5b","error-container": "#f95630","tertiary-fixed-dim": "#e7a407","on-secondary-container": "#003ab4","inverse-on-surface": "#9e9c9c","primary": "#9b3f00","on-tertiary-fixed-variant": "#5b3e00","on-surface": "#2f2e2e","secondary": "#004be2","tertiary": "#7a5400","on-tertiary-container": "#4f3600","surface-container-high": "#e5e2e1","primary-fixed-dim": "#f46800","background": "#f9f6f5","outline": "#787676","inverse-surface": "#0e0e0e","primary-container": "#ff7a2c","primary-dim": "#883700","inverse-primary": "#fd6c00","error": "#b02500","surface-tint": "#9b3f00","on-primary-fixed-variant": "#4f1d00","on-tertiary-fixed": "#342200","tertiary-fixed": "#f7b21f","secondary-dim": "#0041c7","on-primary-container": "#401600","surface-bright": "#f9f6f5","surface": "#f9f6f5","surface-container-highest": "#dfdcdc"
+        },
+        fontFamily: { "headline": ["Plus Jakarta Sans"], "body": ["Inter"], "label": ["Inter"] },
+        borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+      },
+    },
+  }
+</script>
+<style>
+  * { box-sizing: border-box; }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    display: inline-block; line-height: 1;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .phone-shell {
+    width: 390px;
+    height: 844px;
+    border-radius: 44px;
+    border: 8px solid #111;
+    overflow: hidden;
+    position: relative;
+    background: #f9f6f5;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.1);
+    flex-shrink: 0;
+  }
+
+  .screen { display: none; width: 100%; height: 100%; }
+  .screen.active { display: flex; flex-direction: column; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+  .screen.active { animation: fadeIn 0.25s ease; }
+
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  .glass-card {
+    background: rgba(255,255,255,0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  @keyframes ping { 0%,100%{transform:scale(1);opacity:0.6} 50%{transform:scale(1.6);opacity:0} }
+  .animate-ping-map { animation: ping 3s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .animate-pulse { animation: pulse 2s ease-in-out infinite; }
+
+  @keyframes fareCount { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .fare-animate { animation: fareCount 0.4s ease; }
+
+  /* Status transition animation */
+  @keyframes statusPop { 0%{transform:scale(1)} 40%{transform:scale(1.2)} 100%{transform:scale(1)} }
+  .status-pop { animation: statusPop 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div class="phone-shell">
+
+  <!-- ============================= -->
+  <!-- SCREEN 1: DRIVER DASHBOARD   -->
+  <!-- ============================= -->
+  <div id="screen-dashboard" class="screen active bg-[#f9f6f5]">
+
+    <!-- Sticky Header -->
+    <header class="bg-[#f9f6f5] flex justify-between items-center px-5 py-3 flex-shrink-0 z-10">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-[#eae7e7] overflow-hidden flex-shrink-0">
+          <img alt="Driver" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBWBx1ub2A-5q5jNNGpbZDxJ9kVTSE1LoY7OE7MAjIUi4zVgq23j-Pg78jgvsuK9PaQlb7noAjdEmHxl5tyUEBMnfsLhExnapTnbtqR6T3LnJVSd2YvMyGJkFWH3U2zajZeHyiRje-URVjd5L4ZLwNklgnDEo327w72aIl93tDTR826UOpEjB_Wj86QcTsOYu7eY0ZvGh8OTU5poBJkGlwfgzEiP12YV11q87jTY53NAt60t2C_MrdIaVH0QASe-wTzgjINB8hpkM8"/>
+        </div>
+        <div>
+          <p id="dash-shuttle-label" class="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#9b3f00] leading-tight">Shuttle —</p>
+          <span id="active-status" class="text-[10px] font-semibold uppercase tracking-widest text-[#004be2] flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#004be2] animate-pulse"></span> Active - In Route
+          </span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleStatus()" id="status-toggle" class="flex items-center bg-[#eae7e7] rounded-full p-1 pr-3 gap-1.5 active:scale-95 transition-transform cursor-pointer">
+          <div id="status-icon" class="w-7 h-7 rounded-full bg-[#ff7a2c] text-white flex items-center justify-center transition-colors duration-300">
+            <span id="status-icon-symbol" class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">toggle_on</span>
+          </div>
+          <span id="status-label" class="text-[11px] font-bold uppercase tracking-wider text-[#2f2e2e] transition-all duration-300">Online</span>
+        </button>
+        <button class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-[#eae7e7] text-[#5c5b5b]">
+          <span class="material-symbols-outlined text-xl">notifications</span>
+        </button>
+        <button type="button" onclick="try{parent.signOutApp()}catch(e){location.href='index.html'}" class="text-[10px] font-bold uppercase tracking-wider text-[#5c5b5b] px-2 py-1 rounded-lg border border-[#eae7e7] hover:bg-[#eae7e7]">Log out</button>
+      </div>
+    </header>
+
+    <!-- Scrollable Content -->
+    <div class="scroll-area pb-24">
+
+      <!-- Map (real OSM / Google — see firebase-config.js campusMap) -->
+      <div id="dashboard-map" class="relative mx-4 rounded-2xl overflow-hidden z-0" style="height:220px;">
+        <div id="map-canvas" class="absolute inset-0 z-0 rounded-2xl"></div>
+        <div class="absolute top-3 left-3 glass-card px-3 py-1.5 rounded-full border border-white/20 shadow z-[500] pointer-events-none">
+          <span id="dash-route-label" class="text-[11px] font-bold text-[#9b3f00] flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[14px]">navigation</span> Route: —
+          </span>
+        </div>
+        <div class="absolute bottom-2 left-2 right-2 z-[500] pointer-events-none flex flex-wrap gap-1 justify-center">
+          <span class="text-[9px] font-bold bg-white/95 px-2 py-0.5 rounded-full border border-[#eae7e7] text-[#333] shadow">🟢 Waiting at pickup</span>
+          <span class="text-[9px] font-bold bg-white/95 px-2 py-0.5 rounded-full border border-[#eae7e7] text-[#333] shadow">🔴 Your shuttle drop-offs</span>
+        </div>
+      </div>
+
+      <!-- Next Pickup Card -->
+      <div class="mx-4 mt-3 bg-[#ff7a2c] rounded-2xl p-4 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-white/80 mb-1">Next Pick-up</p>
+        <h2 id="dash-next-pickup-title" class="font-['Plus_Jakarta_Sans'] font-extrabold text-3xl text-white tracking-tighter">—</h2>
+        <p id="dash-next-pickup-sub" class="text-sm text-white/90 mt-0.5 mb-4">Live from student requests</p>
+        <div class="flex items-center gap-2 mb-3">
+          <div class="h-1.5 flex-1 bg-white/30 rounded-full overflow-hidden">
+            <div id="dash-next-pickup-bar" class="h-full bg-white rounded-full transition-all duration-300" style="width:0%"></div>
+          </div>
+          <span id="dash-next-pickup-pct" class="text-xs font-bold text-white">0%</span>
+        </div>
+        <button onclick="goToNav()" class="w-full bg-white text-[#9b3f00] font-bold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform text-sm">
+          Arrived at Stop
+          <span class="material-symbols-outlined text-base">arrow_forward</span>
+        </button>
+      </div>
+
+      <!-- Pending Pickups -->
+      <div class="px-4 mt-5">
+        <div class="flex justify-between items-end mb-3">
+          <div>
+            <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-lg text-[#2f2e2e]">Pending Pickups</h3>
+            <p id="dash-pending-total" class="text-[#5c5b5b] text-xs">0 students waiting at pickups</p>
+          </div>
+          <span class="material-symbols-outlined text-[#9b3f00] cursor-pointer">sort</span>
+        </div>
+        <div id="dash-pending-list" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <!-- Current On-Board -->
+      <div class="px-4 mt-5">
+        <div class="flex justify-between items-end mb-3">
+          <div>
+            <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-lg text-[#2f2e2e]">Current On-Board</h3>
+            <p id="dash-onboard-summary" class="text-[#5c5b5b] text-xs">0 on your shuttle · by drop-off</p>
+          </div>
+          <span class="material-symbols-outlined text-[#004be2] cursor-pointer">analytics</span>
+        </div>
+        <div id="dash-onboard-list" class="bg-[#f3f0ef] rounded-xl overflow-hidden p-1.5 flex flex-col gap-1"></div>
+
+        <!-- Total Fare Generated Card -->
+        <div class="mt-3 bg-gradient-to-br from-[#9b3f00] to-[#ff7a2c] p-4 rounded-xl flex items-center justify-between shadow-md relative overflow-hidden">
+          <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+          <div class="absolute right-16 -top-6 w-16 h-16 bg-white/5 rounded-full blur-lg"></div>
+          <div>
+            <span class="text-[9px] font-bold uppercase tracking-widest text-white/70">Total Fare Generated</span>
+            <div class="flex items-baseline gap-1 mt-0.5">
+              <span class="text-sm font-bold text-white/80">₹</span>
+              <span id="fare-amount" class="font-['Plus_Jakarta_Sans'] text-3xl font-extrabold text-white tracking-tighter">1,240</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1.5">
+              <span id="dash-fare-meta" class="text-[9px] text-white/60 font-semibold">Live · flat ₹20 / ride</span>
+            </div>
+          </div>
+          <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-white text-2xl" style="font-variation-settings:'FILL' 1;">payments</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- end scroll area -->
+
+    <!-- Bottom Nav -->
+    <nav class="flex-shrink-0 flex justify-around items-center px-4 pb-5 pt-2 bg-white/90 backdrop-blur border-t border-[#afacac]/20">
+      <button onclick="goToScreen('screen-dashboard')" class="flex flex-col items-center gap-0.5 bg-[#ff7a2c] text-white rounded-2xl px-5 py-2 -translate-y-1">
+        <span class="material-symbols-outlined text-xl" style="font-variation-settings:'FILL' 1;">home</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Home</span>
+      </button>
+      <button onclick="goToScreen('screen-myride')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-5 py-2">
+        <span class="material-symbols-outlined text-xl">directions_bus</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">My Ride</span>
+      </button>
+      <button onclick="goToScreen('screen-profile')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-5 py-2">
+        <span class="material-symbols-outlined text-xl">person</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Emergency FAB -->
+    <button class="absolute bottom-20 right-4 w-14 h-14 bg-[#9b3f00] shadow-xl text-white rounded-full flex items-center justify-center z-40 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined text-2xl">emergency</span>
+    </button>
+
+  </div><!-- end screen-dashboard -->
+
+
+  <!-- ================================= -->
+  <!-- SCREEN 2: DRIVER DYNAMIC NAV     -->
+  <!-- ================================= -->
+  <div id="screen-nav" class="screen bg-[#f9f6f5] relative overflow-hidden">
+
+    <header class="flex-shrink-0 flex justify-between items-center px-5 py-3 bg-[#f9f6f5]/95 backdrop-blur z-30">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-[#eae7e7] overflow-hidden">
+          <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDiqNIthQ6sKKLvLtfEvnAYYBeF1nT_-15hNWhf5rcD5X9t4Y-9B4Ytl6fxYTJXVjLoMmI-r9fLo5jtI8ADadFmc0X5p4MmXyQ3oLQPga2XHzKITFvNlny6kiRjvlYGGF0mJv4aYOL6P3Mm8HZ2ecoUMI2gfsn68spRre6Nr8I71JQz-THrYkV1OE7MLrJla-706-SdDYfoKIlbdT0I95ZcZqGCYZiEAY8wxqgUhbZ5gvzipglD0pGgZ5dh8tJzUxci9ee_rxoZaiA" alt="Driver"/>
+        </div>
+        <h1 class="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#9b3f00]">Campus Shuttle</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex flex-col items-end">
+          <span class="text-[9px] font-bold uppercase tracking-widest text-[#5c5b5b]">Live Connection</span>
+          <span class="text-[#004be2] font-bold text-[10px] flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#004be2] animate-pulse"></span> SYNCED
+          </span>
+        </div>
+        <button class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-[#eae7e7] text-[#9b3f00]">
+          <span class="material-symbols-outlined">notifications</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="absolute inset-0 top-16 bottom-0 z-0 overflow-hidden">
+      <img class="w-full h-full object-cover opacity-60 grayscale-[0.2]"
+        src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwWSGm8nKlW7ZY50TKe7g8-tixXWi1dqYo_Uw--bni5V03-l8hfKrIekY0kX9ecP1xlBRHvsyGAQrRUdpTgcSuOlDAPhnxvaTAP_iuRqchWZVGe6GDPlk9cjQ_Yjrgq6inJi9ctA0g9OSyL1gOSL3e7bA2ubvVkmza7SuPkRP-cbYc5Ey2XDf4U1e8-HUuVPDGotIZ7P0IkdIS_h8fO54rNG15GD8YM5YK05iCJd6qm-WPCewW6DvftUBJZdpxdKH4juJUjqGwKpg" alt="Map"/>
+      <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" viewBox="0 0 390 700">
+        <path d="M 80 650 Q 180 500 220 380 T 330 120" fill="none" opacity="0.15" stroke="#ff7a2c" stroke-linecap="round" stroke-width="12"/>
+        <path d="M 80 650 Q 180 500 220 380 T 330 120" fill="none" stroke="#9b3f00" stroke-dasharray="1 12" stroke-linecap="round" stroke-width="5"/>
+        <circle cx="195" cy="430" fill="#004be2" r="10"/>
+        <circle cx="195" cy="430" fill="#004be2" fill-opacity="0.2" r="22" class="animate-ping-map"/>
+      </svg>
+      <div class="absolute flex flex-col items-center" style="top:32%;left:62%;transform:translate(-50%,-100%);">
+        <div class="bg-white/95 backdrop-blur px-2.5 py-1 rounded-full shadow-lg border border-[#ff7a2c]/20 flex items-center gap-1.5 mb-1.5">
+          <span class="text-[9px] font-bold uppercase tracking-tight text-[#9b3f00]">New Stop</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#9b3f00]"></span>
+        </div>
+        <div class="w-9 h-9 rounded-full bg-[#9b3f00] flex items-center justify-center text-white shadow-xl">
+          <span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1;">location_on</span>
+        </div>
+      </div>
+      <div class="absolute opacity-60" style="top:18%;left:76%;transform:translate(-50%,-50%);">
+        <div class="w-8 h-8 rounded-full bg-[#5c5b5b] flex items-center justify-center text-white shadow-md">
+          <span class="material-symbols-outlined text-sm">flag</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute z-20 flex flex-col gap-2.5" style="top:76px;left:14px;">
+      <div class="bg-white/95 backdrop-blur p-3 rounded-xl shadow-lg border border-[#afacac]/10 w-40">
+        <div class="flex justify-between items-end mb-1.5">
+          <span class="font-['Plus_Jakarta_Sans'] font-extrabold text-2xl tracking-tighter text-[#2f2e2e]">12<span class="text-sm font-medium text-[#5c5b5b]">/20</span></span>
+          <span class="material-symbols-outlined text-[#004be2] text-xl" style="font-variation-settings:'FILL' 1;">group</span>
+        </div>
+        <div class="w-full bg-[#eae7e7] h-1.5 rounded-full overflow-hidden">
+          <div class="bg-[#ff7a2c] h-full rounded-full" style="width:60%"></div>
+        </div>
+        <p class="text-[9px] font-bold uppercase tracking-widest text-[#5c5b5b] mt-1.5">Current Occupancy</p>
+      </div>
+      <div class="bg-[#004be2] text-white p-3 rounded-xl shadow-lg flex items-center gap-2 w-40">
+        <span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1;">speed</span>
+        <div>
+          <p class="text-[9px] font-bold uppercase tracking-widest opacity-80">ETA to F Block</p>
+          <p class="font-['Plus_Jakarta_Sans'] font-bold text-lg leading-none">4 MIN</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute bottom-16 left-3 right-3 z-30">
+      <div class="bg-white shadow-2xl rounded-[1.5rem] p-4 border border-[#ff7a2c]/10">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="flex items-center gap-1.5 mb-1 flex-wrap">
+              <span class="px-2 py-0.5 bg-[#f95630] text-[#520c00] text-[9px] font-bold uppercase tracking-widest rounded-full">Immediate Task</span>
+              <span class="text-[#5c5b5b] text-[9px] font-bold uppercase">• Route Updated</span>
+            </div>
+            <h2 class="font-['Plus_Jakarta_Sans'] font-extrabold text-lg text-[#2f2e2e] leading-tight">Next: Pickup at F Block</h2>
+            <p class="text-xs text-[#5c5b5b] mt-0.5">Engineering Quad • 4 Students Waiting</p>
+          </div>
+          <div class="bg-[#f3f0ef] p-2.5 rounded-2xl flex flex-col items-center flex-shrink-0 ml-2">
+            <span class="material-symbols-outlined text-[#9b3f00] text-lg">accessibility_new</span>
+            <span class="font-['Plus_Jakarta_Sans'] font-black text-lg text-[#9b3f00] leading-none">4</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <button onclick="goToDashboard()" class="flex items-center justify-center gap-2 h-12 bg-[#9b3f00] text-white rounded-xl font-['Plus_Jakarta_Sans'] font-bold text-base active:scale-95 transition-transform shadow-lg">
+            <span class="material-symbols-outlined text-lg">check_circle</span> Arrived
+          </button>
+          <button class="flex items-center justify-center gap-2 h-12 bg-[#e5e2e1] text-[#2f2e2e] rounded-xl font-['Plus_Jakarta_Sans'] font-bold text-base active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-lg">navigation</span> Route Info
+          </button>
+        </div>
+        <div class="flex items-center justify-between pt-3.5 border-t border-[#eae7e7]">
+          <div class="flex gap-3">
+            <div>
+              <p class="text-[8px] font-bold uppercase tracking-widest text-[#5c5b5b] mb-0.5">Following</p>
+              <p class="text-xs font-bold text-[#2f2e2e]">Library (Drop-off 2)</p>
+            </div>
+            <div class="w-px h-8 bg-[#eae7e7]"></div>
+            <div>
+              <p class="text-[8px] font-bold uppercase tracking-widest text-[#5c5b5b] mb-0.5">System Status</p>
+              <div class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-green-600 text-xs" style="font-variation-settings:'FILL' 1;">check_circle</span>
+                <p class="text-xs font-bold text-[#2f2e2e]">Reroute Active</p>
+              </div>
+            </div>
+          </div>
+          <button class="text-[#9b3f00] font-bold text-[10px] flex items-center gap-0.5 uppercase tracking-widest">
+            Queue <span class="material-symbols-outlined text-sm">keyboard_arrow_down</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="absolute bottom-0 left-0 right-0 z-40 flex justify-around items-center px-4 pb-4 pt-2 bg-white/90 backdrop-blur border-t border-[#afacac]/15">
+      <button onclick="goToScreen('screen-dashboard')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-4 py-1.5">
+        <span class="material-symbols-outlined text-xl">home</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Home</span>
+      </button>
+      <button onclick="goToScreen('screen-myride')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-5 py-2">
+        <span class="material-symbols-outlined text-xl">directions_bus</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">My Ride</span>
+      </button>
+      <button onclick="goToScreen('screen-profile')" class="flex flex-col items-center gap-0.5 bg-[#ff7a2c] text-white rounded-2xl px-4 py-2 -translate-y-1">
+        <span class="material-symbols-outlined text-xl" style="font-variation-settings:'FILL' 1;">person</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Profile</span>
+      </button>
+    </nav>
+
+  </div><!-- end screen-nav -->
+
+
+  <!-- ================================= -->
+  <!-- SCREEN 4: PROFILE               -->
+  <!-- ================================= -->
+  <div id="screen-profile" class="screen bg-[#f9f6f5]">
+
+    <header class="bg-[#f9f6f5] flex justify-between items-center px-5 py-3 flex-shrink-0">
+      <div>
+        <p class="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#9b3f00]">My Profile</p>
+        <span class="text-[10px] font-semibold uppercase tracking-widest text-[#5c5b5b]">Driver Account</span>
+      </div>
+      <button onclick="toggleEditMode()" id="edit-btn" class="flex items-center gap-1.5 bg-[#9b3f00] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-2 rounded-full active:scale-95 transition-transform">
+        <span class="material-symbols-outlined text-[15px]">edit</span> Edit
+      </button>
+    </header>
+
+    <div class="scroll-area pb-24">
+
+      <div class="mx-4 mt-1 bg-[#9b3f00] rounded-2xl p-5 relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+        <div class="flex items-center gap-4">
+          <div class="relative flex-shrink-0">
+            <div class="w-20 h-20 rounded-2xl overflow-hidden border-4 border-white/30 shadow-xl">
+              <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBWBx1ub2A-5q5jNNGpbZDxJ9kVTSE1LoY7OE7MAjIUi4zVgq23j-Pg78jgvsuK9PaQlb7noAjdEmHxl5tyUEBMnfsLhExnapTnbtqR6T3LnJVSd2YvMyGJkFWH3U2zajZeHyiRje-URVjd5L4ZLwNklgnDEo327w72aIl93tDTR826UOpEjB_Wj86QcTsOYu7eY0ZvGh8OTU5poBJkGlwfgzEiP12YV11q87jTY53NAt60t2C_MrdIaVH0QASe-wTzgjINB8hpkM8" alt="Driver" class="w-full h-full object-cover"/>
+            </div>
+            <div id="profile-status-dot" class="absolute -bottom-1 -right-1 w-5 h-5 bg-[#ff7a2c] border-2 border-white rounded-full flex items-center justify-center">
+              <span class="w-2 h-2 rounded-full bg-white"></span>
+            </div>
+          </div>
+          <div class="flex-1">
+            <div id="profile-name-display">
+              <h2 class="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-white leading-tight">Arjun Sharma</h2>
+            </div>
+            <input id="profile-name-input" class="hidden w-full bg-white/20 text-white font-bold text-base rounded-lg px-2 py-1 outline-none border border-white/40 placeholder-white/60 mb-1" value="Arjun Sharma" placeholder="Your name"/>
+            <p class="text-white/70 text-[11px] font-semibold mt-0.5">ID: DRV-2024-047</p>
+            <div class="flex items-center gap-1 mt-2">
+              <div class="flex gap-0.5">
+                <span class="material-symbols-outlined text-[#f7b21f] text-sm" style="font-variation-settings:'FILL' 1;">star</span>
+                <span class="material-symbols-outlined text-[#f7b21f] text-sm" style="font-variation-settings:'FILL' 1;">star</span>
+                <span class="material-symbols-outlined text-[#f7b21f] text-sm" style="font-variation-settings:'FILL' 1;">star</span>
+                <span class="material-symbols-outlined text-[#f7b21f] text-sm" style="font-variation-settings:'FILL' 1;">star</span>
+                <span class="material-symbols-outlined text-white/40 text-sm" style="font-variation-settings:'FILL' 1;">star_half</span>
+              </div>
+              <span class="text-white font-bold text-sm">4.8</span>
+              <span class="text-white/60 text-[11px]">• 312 ratings</span>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-4">
+          <div class="bg-white/15 rounded-xl p-2.5 text-center">
+            <p class="font-['Plus_Jakarta_Sans'] font-extrabold text-lg text-white">3 Yrs</p>
+            <p class="text-[9px] font-bold uppercase tracking-widest text-white/70">Experience</p>
+          </div>
+          <div class="bg-white/15 rounded-xl p-2.5 text-center col-span-2">
+            <p class="font-['Plus_Jakarta_Sans'] font-extrabold text-lg text-white">1,240</p>
+            <p class="text-[9px] font-bold uppercase tracking-widest text-white/70">Total Trips</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mx-4 mt-4 bg-white rounded-2xl p-4 shadow-sm border border-[#eae7e7]">
+        <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-sm text-[#2f2e2e] mb-3 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#9b3f00] text-base">contact_phone</span> Contact Info
+        </h3>
+        <div class="flex flex-col gap-3">
+          <div>
+            <p class="text-[9px] font-bold uppercase tracking-widest text-[#5c5b5b] mb-1">Email</p>
+            <div id="email-display" class="text-sm font-semibold text-[#2f2e2e]">arjun.sharma@campus.edu</div>
+            <input id="email-input" class="hidden w-full bg-[#f3f0ef] text-[#2f2e2e] text-sm font-semibold rounded-lg px-3 py-2 outline-none border border-[#ff7a2c]/40" value="arjun.sharma@campus.edu"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="mx-4 mt-4 bg-white rounded-2xl p-4 shadow-sm border border-[#eae7e7]">
+        <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-sm text-[#2f2e2e] mb-3 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#004be2] text-base" style="font-variation-settings:'FILL' 1;">directions_bus</span> Vehicle Info
+        </h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-[#f3f0ef] rounded-xl p-3">
+            <p class="text-[9px] font-bold uppercase tracking-widest text-[#5c5b5b] mb-1">Bus Number</p>
+            <p class="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#9b3f00]">SH-04</p>
+          </div>
+          <div class="bg-[#f3f0ef] rounded-xl p-3">
+            <p class="text-[9px] font-bold uppercase tracking-widest text-[#5c5b5b] mb-1">Capacity</p>
+            <p class="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-[#9b3f00]">20 <span class="text-sm font-medium text-[#5c5b5b]">seats</span></p>
+          </div>
+          <div class="bg-[#f3f0ef] rounded-xl p-3 col-span-2 flex items-center justify-between">
+            <div class="flex-1">
+              <p class="text-[9px] font-bold uppercase tracking-widest text-[#5c5b5b] mb-0.5">Assigned Route</p>
+              <div id="route-display" class="font-semibold text-sm text-[#2f2e2e]">North Campus Loop</div>
+              <input id="route-input" class="hidden w-full bg-white text-[#2f2e2e] text-sm font-semibold rounded-lg px-2 py-1.5 outline-none border border-[#ff7a2c]/40 mt-1" value="North Campus Loop"/>
+            </div>
+            <span class="ml-3 px-2.5 py-1 bg-[#004be2]/10 text-[#004be2] text-[10px] font-bold rounded-full uppercase tracking-wider flex-shrink-0">Active</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mx-4 mt-4 bg-white rounded-2xl p-4 shadow-sm border border-[#eae7e7]">
+        <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-sm text-[#2f2e2e] mb-3 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#f7b21f] text-base" style="font-variation-settings:'FILL' 1;">verified</span> Certifications & License
+        </h3>
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center gap-3 p-3 bg-[#f3f0ef] rounded-xl">
+            <div class="w-10 h-10 rounded-xl bg-[#004be2]/10 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[#004be2] text-lg" style="font-variation-settings:'FILL' 1;">badge</span>
+            </div>
+            <div class="flex-1">
+              <p class="font-bold text-sm text-[#2f2e2e]">Commercial License</p>
+              <p class="text-[11px] text-[#5c5b5b]">No. TN-2021-CH-884721</p>
+            </div>
+            <span class="px-2 py-0.5 bg-green-100 text-green-700 text-[9px] font-bold rounded-full uppercase">Valid</span>
+          </div>
+          <div class="flex items-center gap-3 p-3 bg-[#f3f0ef] rounded-xl">
+            <div class="w-10 h-10 rounded-xl bg-[#ff7a2c]/10 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[#ff7a2c] text-lg" style="font-variation-settings:'FILL' 1;">medical_services</span>
+            </div>
+            <div class="flex-1">
+              <p class="font-bold text-sm text-[#2f2e2e]">First Aid Certified</p>
+              <p class="text-[11px] text-[#5c5b5b]">Expires: Dec 2025</p>
+            </div>
+            <span class="px-2 py-0.5 bg-green-100 text-green-700 text-[9px] font-bold rounded-full uppercase">Valid</span>
+          </div>
+          <div class="flex items-center gap-3 p-3 bg-[#f3f0ef] rounded-xl">
+            <div class="w-10 h-10 rounded-xl bg-[#9b3f00]/10 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-[#9b3f00] text-lg" style="font-variation-settings:'FILL' 1;">security</span>
+            </div>
+            <div class="flex-1">
+              <p class="font-bold text-sm text-[#2f2e2e]">Campus Safety Training</p>
+              <p class="text-[11px] text-[#5c5b5b]">Expires: Mar 2026</p>
+            </div>
+            <span class="px-2 py-0.5 bg-[#f7b21f]/20 text-[#4f3600] text-[9px] font-bold rounded-full uppercase">Renew Soon</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="save-btn-wrap" class="hidden mx-4 mt-4">
+        <button onclick="saveProfile()" class="w-full bg-[#9b3f00] text-white font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-lg">
+          <span class="material-symbols-outlined text-base" style="font-variation-settings:'FILL' 1;">save</span> Save Changes
+        </button>
+      </div>
+
+    </div>
+
+    <nav class="flex-shrink-0 flex justify-around items-center px-4 pb-5 pt-2 bg-white/90 backdrop-blur border-t border-[#afacac]/20">
+      <button onclick="goToScreen('screen-dashboard')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-4 py-1.5">
+        <span class="material-symbols-outlined text-xl">home</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Home</span>
+      </button>
+      <button onclick="goToScreen('screen-myride')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-5 py-2">
+        <span class="material-symbols-outlined text-xl">directions_bus</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">My Ride</span>
+      </button>
+      <button onclick="goToScreen('screen-profile')" class="flex flex-col items-center gap-0.5 bg-[#ff7a2c] text-white rounded-2xl px-4 py-2 -translate-y-1">
+        <span class="material-symbols-outlined text-xl" style="font-variation-settings:'FILL' 1;">person</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Profile</span>
+      </button>
+    </nav>
+
+  </div><!-- end screen-profile -->
+
+
+  <!-- ================================= -->
+  <!-- SCREEN 3: MY RIDE                -->
+  <!-- ================================= -->
+  <div id="screen-myride" class="screen bg-[#f9f6f5]">
+
+    <header class="bg-[#f9f6f5] flex justify-between items-center px-5 py-3 flex-shrink-0 z-10">
+      <div>
+        <p class="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#9b3f00]">My Ride</p>
+        <span class="text-[10px] font-semibold uppercase tracking-widest text-[#5c5b5b]">Today's Overview</span>
+      </div>
+      <!-- My Ride tab status toggle — synced with global isOnline state -->
+      <button onclick="toggleStatus()" id="myride-status-toggle" class="flex items-center bg-[#eae7e7] rounded-full p-1 pr-3 gap-1.5 active:scale-95 transition-transform cursor-pointer">
+        <div id="myride-status-icon" class="w-7 h-7 rounded-full bg-[#ff7a2c] text-white flex items-center justify-center transition-colors duration-300">
+          <span id="myride-status-icon-symbol" class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">toggle_on</span>
+        </div>
+        <span id="myride-status-label" class="text-[11px] font-bold uppercase tracking-wider text-[#2f2e2e] transition-all duration-300">Online</span>
+      </button>
+    </header>
+
+    <div class="scroll-area pb-24">
+
+      <div class="mx-4 mt-1 bg-[#9b3f00] rounded-2xl p-4 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+        <div class="absolute right-4 bottom-4 w-16 h-16 bg-white/5 rounded-full blur-xl"></div>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-white/70 mb-1">Today's Shift</p>
+        <div class="flex items-end gap-2 mb-4">
+          <h2 id="shift-timer" class="font-['Plus_Jakarta_Sans'] font-extrabold text-4xl text-white tracking-tighter">3h 24m</h2>
+          <span class="text-white/70 text-sm mb-1 font-semibold">on duty</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white/15 rounded-xl p-2.5 text-center">
+            <p class="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-white">8:05</p>
+            <p class="text-[9px] font-bold uppercase tracking-widest text-white/70 mt-0.5">Start Time</p>
+          </div>
+          <div class="bg-white/15 rounded-xl p-2.5 text-center">
+            <p class="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-white">38.2</p>
+            <p class="text-[9px] font-bold uppercase tracking-widest text-white/70 mt-0.5">KM Covered</p>
+          </div>
+          <div class="bg-white/15 rounded-xl p-2.5 text-center">
+            <p class="font-['Plus_Jakarta_Sans'] font-extrabold text-xl text-white">47</p>
+            <p class="text-[9px] font-bold uppercase tracking-widest text-white/70 mt-0.5">Students</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mx-4 mt-4 bg-white rounded-2xl p-4 shadow-sm border border-[#eae7e7]">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#2f2e2e]">Route Progress</h3>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-[#004be2] bg-[#c5d0ff]/30 px-2.5 py-1 rounded-full">Loop 3 of 5</span>
+        </div>
+        <div class="relative h-2 bg-[#eae7e7] rounded-full overflow-hidden mb-2">
+          <div class="absolute left-0 top-0 h-full bg-gradient-to-r from-[#9b3f00] to-[#ff7a2c] rounded-full" style="width:60%"></div>
+        </div>
+        <div class="flex justify-between text-[10px] font-semibold text-[#5c5b5b]">
+          <span>Start: Main Gate</span>
+          <span>60% complete</span>
+          <span>End: Admin Block</span>
+        </div>
+        <div class="mt-3 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#ff7a2c] text-base" style="font-variation-settings:'FILL' 1;">schedule</span>
+          <span class="text-xs text-[#5c5b5b]">Est. shift end: <span class="font-bold text-[#2f2e2e]">5:30 PM</span></span>
+        </div>
+      </div>
+
+      <div class="mx-4 mt-4">
+        <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#2f2e2e] mb-2.5">Break Timer</h3>
+        <div id="break-banner" class="bg-[#f7b21f]/20 border border-[#f7b21f]/40 rounded-2xl p-4 flex items-start gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-[#f7b21f] flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-white text-lg" style="font-variation-settings:'FILL' 1;">coffee</span>
+          </div>
+          <div class="flex-1">
+            <p class="font-bold text-sm text-[#4f3600]">Break Reminder</p>
+            <p class="text-[11px] text-[#5c5b5b] mt-0.5">You've been driving for <span class="font-bold text-[#9b3f00]">3h 24m</span>. A short break is recommended.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#eae7e7]">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <p class="font-bold text-sm text-[#2f2e2e]">Take a Break</p>
+              <p class="text-[11px] text-[#5c5b5b]">Notify dispatcher & pause ride</p>
+            </div>
+            <div id="break-countdown" class="hidden font-['Plus_Jakarta_Sans'] font-extrabold text-2xl text-[#9b3f00] tracking-tighter">10:00</div>
+          </div>
+          <div id="break-picker" class="flex gap-2 mb-3">
+            <button onclick="selectBreak(this, 5)" class="flex-1 py-2 rounded-xl border-2 border-[#eae7e7] text-sm font-bold text-[#5c5b5b] transition-all active:scale-95">5 min</button>
+            <button onclick="selectBreak(this, 10)" class="flex-1 py-2 rounded-xl border-2 border-[#ff7a2c] bg-[#ff7a2c]/5 text-sm font-bold text-[#9b3f00] transition-all active:scale-95">10 min</button>
+            <button onclick="selectBreak(this, 15)" class="flex-1 py-2 rounded-xl border-2 border-[#eae7e7] text-sm font-bold text-[#5c5b5b] transition-all active:scale-95">15 min</button>
+          </div>
+          <button id="break-btn" onclick="toggleBreak()" class="w-full bg-[#9b3f00] text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform text-sm">
+            <span class="material-symbols-outlined text-base" style="font-variation-settings:'FILL' 1;">pause_circle</span>
+            Start Break
+          </button>
+        </div>
+      </div>
+
+      <div class="mx-4 mt-4 mb-2">
+        <h3 class="font-['Plus_Jakarta_Sans'] font-bold text-base text-[#2f2e2e] mb-2.5">Today's Trips</h3>
+        <div class="flex flex-col gap-2">
+          <div class="bg-white rounded-xl p-3.5 shadow-sm border border-[#eae7e7] flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#004be2]/10 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-sm text-[#004be2]">1</span>
+            </div>
+            <div class="flex-1">
+              <p class="font-bold text-sm text-[#2f2e2e]">Main Gate → Library</p>
+              <p class="text-[11px] text-[#5c5b5b]">8:05 AM • 12 students • 6.4 km</p>
+            </div>
+            <span class="material-symbols-outlined text-green-500 text-lg" style="font-variation-settings:'FILL' 1;">check_circle</span>
+          </div>
+          <div class="bg-white rounded-xl p-3.5 shadow-sm border border-[#eae7e7] flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#004be2]/10 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-sm text-[#004be2]">2</span>
+            </div>
+            <div class="flex-1">
+              <p class="font-bold text-sm text-[#2f2e2e]">Library → D Block</p>
+              <p class="text-[11px] text-[#5c5b5b]">9:45 AM • 9 students • 4.1 km</p>
+            </div>
+            <span class="material-symbols-outlined text-green-500 text-lg" style="font-variation-settings:'FILL' 1;">check_circle</span>
+          </div>
+          <div class="bg-[#ff7a2c]/5 rounded-xl p-3.5 border-2 border-[#ff7a2c]/30 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#ff7a2c] flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-sm text-white">3</span>
+            </div>
+            <div class="flex-1">
+              <p class="font-bold text-sm text-[#2f2e2e]">D Block → F Block</p>
+              <p class="text-[11px] text-[#5c5b5b]">11:29 AM • In progress</p>
+            </div>
+            <span class="w-2 h-2 rounded-full bg-[#ff7a2c] animate-pulse"></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <nav class="flex-shrink-0 flex justify-around items-center px-4 pb-5 pt-2 bg-white/90 backdrop-blur border-t border-[#afacac]/20">
+      <button onclick="goToScreen('screen-dashboard')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-4 py-1.5">
+        <span class="material-symbols-outlined text-xl">home</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Home</span>
+      </button>
+      <button onclick="goToScreen('screen-myride')" class="flex flex-col items-center gap-0.5 bg-[#ff7a2c] text-white rounded-2xl px-5 py-2 -translate-y-1">
+        <span class="material-symbols-outlined text-xl" style="font-variation-settings:'FILL' 1;">directions_bus</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">My Ride</span>
+      </button>
+      <button onclick="goToScreen('screen-profile')" class="flex flex-col items-center gap-0.5 text-[#5c5b5b] px-4 py-1.5">
+        <span class="material-symbols-outlined text-xl">person</span>
+        <span class="text-[10px] font-semibold uppercase tracking-widest">Profile</span>
+      </button>
+    </nav>
+
+  </div><!-- end screen-myride -->
+
+</div><!-- end phone-shell -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="module" src="./driver-app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ShuttleUp – Student</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --orange:#E05A1A;--orange-dark:#B84A12;--orange-bg:#FFF3EC;
+    --blue:#1A4FD6;--blue-bg:#EAF0FF;--dark:#111210;--text:#111210;
+    --muted:#6B6B68;--border:#EAEAE8;--green:#1A9950;--green-bg:#E8F5EE;
+    --red:#C0392B;--red-bg:#FDECEA;--radius:16px;
+  }
+  body{background:#1A1A18;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'DM Sans',sans-serif;}
+  .phone{width:390px;height:844px;background:#F4F2EE;border-radius:48px;overflow:hidden;position:relative;box-shadow:0 32px 80px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.08);display:flex;flex-direction:column;}
+  .screen{display:none;flex-direction:column;flex:1;min-height:0;}
+  .screen.active{display:flex;}
+  .statusbar{background:#fff;padding:14px 24px 0;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--text);flex-shrink:0;}
+  .header{background:#fff;padding:10px 20px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .header-left{display:flex;align-items:center;gap:10px}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--orange-dark));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;}
+  .header-title{font-size:17px;font-weight:800;color:var(--orange)}
+  .header-sub{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-top:1px}
+  .bell-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .scroll-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0;}
+  .scroll-body::-webkit-scrollbar{display:none}
+  .section-label{font-size:9px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .card{background:#fff;border-radius:var(--radius);padding:16px;border:1.5px solid var(--border);}
+  .loc-row{display:flex;flex-direction:column;gap:0}
+  .loc-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+  .loc-item:last-child{border-bottom:none}
+  .loc-dot-wrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .loc-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .loc-dot.pickup{background:var(--blue)}.loc-dot.drop{background:var(--orange)}
+  .loc-connector{width:1.5px;height:18px;background:var(--border)}
+  .loc-texts{flex:1}
+  .loc-type{font-size:9px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted)}
+  .loc-value{font-size:15px;font-weight:700;color:var(--text);margin-top:2px}
+  .loc-chevron{color:var(--muted);font-size:18px;font-weight:300}
+  .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .quick-chip{background:#F4F2EE;border-radius:12px;padding:12px;text-align:center;cursor:pointer;border:1.5px solid transparent;transition:all .15s;}
+  .quick-chip.active{background:var(--orange-bg);border-color:var(--orange)}
+  .quick-chip-icon{font-size:18px;margin-bottom:4px}
+  .quick-chip-label{font-size:12px;font-weight:700;color:var(--text)}
+  .quick-chip.active .quick-chip-label{color:var(--orange)}
+  .fare-card{background:var(--blue);border-radius:var(--radius);padding:16px;display:flex;align-items:center;justify-content:space-between;}
+  .fare-label{font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:4px}
+  .fare-value{font-size:28px;font-weight:800;color:#fff}
+  .fare-note{font-size:11px;font-weight:600;color:rgba(255,255,255,0.6);margin-top:2px}
+  .fare-icon{font-size:36px}
+  .confirm-btn{background:var(--orange-dark);color:#fff;border:none;border-radius:14px;padding:16px;width:100%;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s;flex-shrink:0;}
+  .confirm-btn:hover{background:var(--orange);transform:translateY(-1px)}
+  .confirm-btn:active{transform:translateY(0)}
+  .secondary-btn{background:#F4F2EE;color:var(--text);border:1.5px solid var(--border);border-radius:14px;padding:14px;width:100%;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;}
+  .secondary-btn:hover{background:var(--border)}
+  .danger-btn{background:var(--red-bg);color:var(--red);border:1.5px solid #f5c6c2;border-radius:14px;padding:14px;width:100%;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;}
+  .danger-btn:hover{background:#fbd5d2}
+  .bottom-pad{height:16px;flex-shrink:0}
+  .sheet-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:flex-end;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s;}
+  .sheet-overlay.show{opacity:1;pointer-events:all}
+  .sheet{background:#fff;border-radius:24px 24px 0 0;padding:20px 20px 32px;width:100%;transform:translateY(100%);transition:transform .3s ease;max-height:70%;display:flex;flex-direction:column;}
+  .sheet-overlay.show .sheet{transform:translateY(0)}
+  .sheet-handle{width:36px;height:4px;background:#DDD;border-radius:4px;margin:0 auto 16px}
+  .sheet-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:4px}
+  .sheet-sub{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:14px}
+  .stop-list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+  .stop-list::-webkit-scrollbar{display:none}
+  .stop-opt{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:#F4F2EE;cursor:pointer;transition:background .15s;font-size:14px;font-weight:700;color:var(--text);}
+  .stop-opt:hover{background:var(--orange-bg)}.stop-opt.selected{background:var(--orange-bg);color:var(--orange)}
+  .stop-check{color:var(--orange);font-size:16px}
+  .code-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:20px}
+  .code-icon{font-size:56px;margin-bottom:4px}
+  .code-heading{font-size:22px;font-weight:800;color:var(--text);text-align:center;line-height:1.2}
+  .code-sub{font-size:13px;font-weight:500;color:var(--muted);text-align:center;line-height:1.5}
+  .booking-summary{background:#fff;border-radius:var(--radius);padding:16px;width:100%;border:1.5px solid var(--border);}
+  .summary-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)}
+  .summary-row:last-child{border-bottom:none}
+  .summary-key{font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted)}
+  .summary-val{font-size:13px;font-weight:700;color:var(--text)}
+  .code-input-wrap{width:100%;position:relative}
+  .code-input{width:100%;padding:16px;border-radius:14px;border:2px solid var(--border);background:#fff;font-family:'DM Sans',sans-serif;font-size:20px;font-weight:800;color:var(--text);text-align:center;letter-spacing:0.12em;text-transform:uppercase;outline:none;transition:border-color .2s;}
+  .code-input:focus{border-color:var(--orange)}
+  .code-input::placeholder{font-size:14px;font-weight:600;letter-spacing:0;color:#CCC;text-transform:none}
+  .code-hint{font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+  .confirmed-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:24px;gap:16px}
+  .confirmed-body::-webkit-scrollbar{display:none}
+  .check-circle{width:80px;height:80px;border-radius:50%;background:var(--green-bg);display:flex;align-items:center;justify-content:center;animation:pop .4s cubic-bezier(.36,.07,.19,.97);flex-shrink:0;margin-top:16px;}
+  @keyframes pop{0%{transform:scale(0.5);opacity:0}80%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+  .confirmed-heading{font-size:24px;font-weight:800;color:var(--text);text-align:center}
+  .confirmed-sub{font-size:13px;font-weight:500;color:var(--muted);text-align:center;line-height:1.5}
+  .shuttle-badge{background:var(--orange);color:#fff;border-radius:14px;padding:14px 28px;font-size:28px;font-weight:800;letter-spacing:0.08em;box-shadow:0 4px 16px rgba(224,90,26,0.35);}
+  .eta-pill{background:var(--blue-bg);border-radius:20px;padding:8px 16px;display:flex;align-items:center;gap:8px;}
+  .eta-pill-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .eta-pill-text{font-size:12px;font-weight:700;color:var(--blue)}
+  .wallet-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0;}
+  .wallet-body::-webkit-scrollbar{display:none}
+  .balance-card{background:var(--orange-dark);border-radius:var(--radius);padding:20px;display:flex;align-items:center;justify-content:space-between;}
+  .balance-label{font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px}
+  .balance-amount{font-size:36px;font-weight:800;color:#fff;line-height:1}
+  .balance-sub{font-size:12px;font-weight:600;color:rgba(255,255,255,0.6);margin-top:4px}
+  .balance-icon{font-size:42px}
+  .upi-card{background:#fff;border-radius:var(--radius);padding:16px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .upi-label{font-size:9px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .upi-id{font-size:15px;font-weight:800;color:var(--text)}
+  .upi-ref{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
+  .upi-copy{background:var(--orange-bg);border:none;border-radius:10px;padding:8px 12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;color:var(--orange);cursor:pointer;transition:background .15s;}
+  .upi-copy:hover{background:#fde9d8}
+  .ride-card{background:#fff;border-radius:12px;padding:14px 16px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .ride-left{flex:1}.ride-route{font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px}
+  .ride-meta{font-size:11px;font-weight:600;color:var(--muted)}
+  .ride-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .ride-fare{font-size:14px;font-weight:800;color:var(--text)}
+  .badge-paid{background:var(--green-bg);color:var(--green);border-radius:8px;padding:3px 9px;font-size:10px;font-weight:700}
+  .badge-unpaid{background:var(--orange-bg);color:var(--orange);border-radius:8px;padding:3px 9px;font-size:10px;font-weight:700}
+  .empty-wallet{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:40px 24px;text-align:center;}
+  .empty-wallet-icon{font-size:48px}.empty-wallet-title{font-size:16px;font-weight:800;color:var(--text)}
+  .empty-wallet-sub{font-size:12px;font-weight:500;color:var(--muted);line-height:1.5}
+  .profile-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0;}
+  .profile-body::-webkit-scrollbar{display:none}
+  .profile-avatar-wrap{background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .profile-avatar-big{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--orange-dark));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:26px;}
+  .profile-name-big{font-size:18px;font-weight:800;color:var(--text)}
+  .profile-roll{font-size:12px;font-weight:600;color:var(--muted)}
+  .field-group{background:#fff;border-radius:var(--radius);border:1.5px solid var(--border);overflow:hidden;}
+  .field-row{display:flex;flex-direction:column;padding:12px 16px;border-bottom:1px solid var(--border);}
+  .field-row:last-child{border-bottom:none}
+  .field-label{font-size:9px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .field-input{font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;color:var(--text);border:none;outline:none;background:transparent;width:100%;}
+  .field-input::placeholder{color:#CCC;font-weight:500}
+  .profile-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat-pill{background:#fff;border-radius:12px;border:1.5px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:4px;}
+  .stat-pill-val{font-size:22px;font-weight:800;color:var(--text)}
+  .stat-pill-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em}
+  .navbar{background:#fff;border-top:1px solid var(--border);display:flex;padding:10px 0 20px;flex-shrink:0;}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--muted);cursor:pointer;}
+  .nav-item.active{color:var(--orange)}
+  .nav-icon{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .nav-item.active .nav-icon{background:var(--orange)}
+  .toast{position:absolute;top:120px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--dark);color:#fff;border-radius:12px;padding:10px 18px;font-size:12px;font-weight:600;white-space:nowrap;opacity:0;transition:all .3s;pointer-events:none;z-index:99;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #layout-auth{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px;background:#1A1A18;}
+  .auth-card{width:100%;max-width:380px;background:#fff;border-radius:var(--radius);padding:28px 24px;border:1.5px solid var(--border);box-shadow:0 24px 60px rgba(0,0,0,.35);}
+  .auth-title{font-size:22px;font-weight:800;color:var(--text);text-align:center;margin-bottom:4px}
+  .auth-sub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:20px}
+  .auth-field{margin-bottom:12px}
+  .auth-field label{display:block;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .auth-field input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--border);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600}
+  .auth-field input:focus{outline:none;border-color:var(--orange)}
+  .auth-role-row{display:flex;gap:10px;margin-bottom:14px}
+  .auth-role-row label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:12px;border:1.5px solid var(--border);cursor:pointer;font-size:13px;font-weight:700}
+  .auth-role-row input{accent-color:var(--orange)}
+  .auth-role-row label:has(input:checked){background:var(--orange-bg);border-color:var(--orange);color:var(--orange-dark)}
+  .auth-btn{margin-top:8px;background:var(--orange-dark);color:#fff;border:none;border-radius:14px;padding:14px;width:100%;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer}
+  .auth-btn:hover{background:var(--orange)}
+  .auth-toggle{background:none;border:none;color:var(--orange);font-size:13px;font-weight:700;cursor:pointer;width:100%;margin-top:14px;font-family:'DM Sans',sans-serif}
+  #auth-error{display:none;color:var(--red);font-size:12px;font-weight:600;margin-top:10px;text-align:center}
+  #layout-student{display:none;align-items:center;justify-content:center;min-height:100vh;width:100%}
+  #layout-driver{display:none;align-items:center;justify-content:center;min-height:100vh;padding:16px}
+  #driver-frame{width:390px;height:844px;border:8px solid #111;border-radius:44px;background:#f9f6f5;box-shadow:0 40px 80px rgba(0,0,0,0.5)}
+</style>
+</head>
+<body>
+
+<div id="layout-auth">
+  <div class="auth-card">
+    <div class="auth-title">ShuttleUp</div>
+    <div class="auth-sub">Log in or create an account · student or driver</div>
+    <p id="auth-error"></p>
+    <form id="form-signin">
+      <div class="auth-field"><label>Email</label><input type="email" id="auth-email-in" autocomplete="email" required/></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="auth-password-in" autocomplete="current-password" required/></div>
+      <button type="submit" class="auth-btn">Log in</button>
+    </form>
+    <form id="form-signup" class="hidden">
+      <div class="auth-field"><label>Email</label><input type="email" id="auth-email-up" autocomplete="email" required/></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="auth-password-up" autocomplete="new-password" required minlength="6"/></div>
+      <div class="auth-field"><label>Confirm password</label><input type="password" id="auth-confirm" autocomplete="new-password" required/></div>
+      <div class="auth-field"><label>I am a</label>
+        <div class="auth-role-row">
+          <label><input type="radio" name="auth-role" value="student" checked/> Student</label>
+          <label><input type="radio" name="auth-role" value="driver"/> Driver</label>
+        </div>
+      </div>
+      <div class="auth-field" id="auth-shuttle-wrap" style="display:none">
+        <label>Your shuttle ID (unique per driver)</label>
+        <input type="text" id="auth-shuttle" placeholder="e.g. S2, S7, S12" maxlength="4" style="text-transform:uppercase" inputmode="text" autocomplete="off"/>
+        <p style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4">This is the code students will see on your bus. Each new driver should pick a different code (S + number).</p>
+      </div>
+      <button type="submit" class="auth-btn">Create account</button>
+    </form>
+    <button type="button" class="auth-toggle" id="auth-mode-toggle">Need an account? Sign up</button>
+  </div>
+</div>
+
+<div id="layout-student">
+<div class="phone">
+
+  <!-- ═══ SCREEN 1: BOOK ═══ -->
+  <div class="screen active" id="screen-book">
+    <div class="statusbar"><span>9:41</span><span>●●● WiFi 🔋</span></div>
+   <div class="header">
+  <div class="header-left">
+    <div class="avatar" id="conf-avatar">UNI</div>
+    <div><div class="header-title">ShuttleUp</div><div class="header-sub">Student</div></div>
+  </div>
+  <button type="button" onclick="signOutApp()" style="font-size:11px;font-weight:700;color:var(--muted);background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:8px 10px;cursor:pointer;">Log out</button>
+</div>
+    <div class="scroll-body">
+      <div style="padding:4px 2px 0">
+        <div style="font-size:20px;font-weight:800;color:var(--text)" id="book-greeting">Book a Ride 🚌</div>
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-top:2px">Flat ₹20 fare · Campus shuttles only</div>
+      </div>
+      <div>
+        <div class="section-label">Your Route</div>
+        <div class="card" style="padding:8px 16px">
+          <div class="loc-row">
+            <div class="loc-item" onclick="openSheet('pickup')">
+              <div class="loc-dot-wrap"><div class="loc-dot pickup"></div><div class="loc-connector"></div></div>
+              <div class="loc-texts"><div class="loc-type">Pickup</div><div class="loc-value" id="pickup-label">P Block</div></div>
+              <div class="loc-chevron">›</div>
+            </div>
+            <div class="loc-item" onclick="openSheet('drop')">
+              <div class="loc-dot-wrap"><div class="loc-dot drop"></div></div>
+              <div class="loc-texts"><div class="loc-type">Drop</div><div class="loc-value" id="drop-label">Select destination</div></div>
+              <div class="loc-chevron">›</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label">Quick Select Destination</div>
+        <div class="quick-grid">
+          <div class="quick-chip" onclick="quickSelect(this,'Mech Building')"><div class="quick-chip-icon">🏢</div><div class="quick-chip-label">Mech Building</div></div>
+          <div class="quick-chip" onclick="quickSelect(this,'Electronics Tower')"><div class="quick-chip-icon">🔬</div><div class="quick-chip-label">Electronics Tower</div></div>
+          <div class="quick-chip" onclick="quickSelect(this,'Comp Labs')"><div class="quick-chip-icon">🏛️</div><div class="quick-chip-label">Comp Labs</div></div>
+          <div class="quick-chip" onclick="quickSelect(this,'Library')"><div class="quick-chip-icon">📚</div><div class="quick-chip-label">Library</div></div>
+        </div>
+      </div>
+      <div class="fare-card">
+        <div><div class="fare-label">Flat Fare</div><div class="fare-value">₹20</div><div class="fare-note">Per ride · All routes</div></div>
+        <div class="fare-icon">🎟️</div>
+      </div>
+    </div>
+    <div style="padding:12px 16px 0;flex-shrink:0">
+      <button class="confirm-btn" onclick="goToCodeScreen()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+        Confirm Ride · ₹20
+      </button>
+    </div>
+    <div class="bottom-pad"></div>
+    <div class="navbar">
+      <div class="nav-item active" onclick="switchTab('book')"><div class="nav-icon" style="background:var(--orange)">🚌</div><span style="color:var(--orange)">Book</span></div>
+      <div class="nav-item" onclick="switchTab('wallet')"><div class="nav-icon">💳</div><span>My Rides</span></div>
+      <div class="nav-item" onclick="switchTab('profile')"><div class="nav-icon">👤</div><span>Profile</span></div>
+    </div>
+  </div>
+
+
+  <!-- ═══ SCREEN 2: ENTER CODE ═══ -->
+  <div class="screen" id="screen-code">
+    <div class="statusbar"><span>9:41</span><span>●●● WiFi 🔋</span></div>
+    <div class="header">
+      <div class="header-left">
+        <button onclick="goBack()" style="background:none;border:none;cursor:pointer;padding:4px 8px 4px 0;display:flex;align-items:center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div><div class="header-title">Enter Shuttle Code</div><div class="header-sub">Step 2 of 2</div></div>
+      </div>
+    </div>
+    <div class="code-body">
+      <div class="code-icon">🔐</div>
+      <div class="code-heading">Find your shuttle &amp; enter its code</div>
+      <div class="code-sub">Look for the shuttle ID on the windshield. Must be S followed by a number — S1, S2, S3…</div>
+      <div class="booking-summary">
+        <div class="summary-row"><span class="summary-key">Pickup</span><span class="summary-val" id="summary-pickup">—</span></div>
+        <div class="summary-row"><span class="summary-key">Drop</span><span class="summary-val" id="summary-drop">—</span></div>
+        <div class="summary-row"><span class="summary-key">Fare</span><span class="summary-val" style="color:var(--orange)">₹20</span></div>
+      </div>
+      <div class="code-input-wrap">
+        <input class="code-input" id="shuttle-code" placeholder="e.g. S1, S2…" maxlength="4" oninput="this.value=this.value.toUpperCase()"/>
+      </div>
+      <div class="code-hint">Shuttle codes: S1, S2, S3… (S + number only)</div>
+      <button class="confirm-btn" onclick="confirmCode()" style="width:100%">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+        Confirm &amp; Book
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ═══ SCREEN 3: CONFIRMED ═══ -->
+  <div class="screen" id="screen-confirmed">
+    <div class="statusbar"><span>9:41</span><span>●●● WiFi 🔋</span></div>
+    <div class="header">
+      <div class="header-left">
+        <button onclick="resetAll()" style="background:none;border:1.5px solid #DDDDD8;border-radius:10px;cursor:pointer;padding:6px 8px;display:flex;align-items:center;margin-right:6px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+        <div class="avatar" id="conf-avatar">UNI</div>
+        <div><div class="header-title">ShuttleUp</div><div class="header-sub">Student</div></div>
+      </div>
+    </div>
+    <div class="confirmed-body">
+      <div class="check-circle">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1A9950" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="confirmed-heading">Ride Confirmed!</div>
+      <div class="confirmed-sub">Your booking is live. Head to your pickup point — your driver can see you on the map.</div>
+      <div style="text-align:center">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Your Shuttle</div>
+        <div class="shuttle-badge" id="confirmed-shuttle">S1</div>
+      </div>
+      <div class="eta-pill"><div class="eta-pill-dot"></div><span class="eta-pill-text" id="confirmed-route">P Block → Mech Building · Tracking live</span></div>
+      <div class="booking-summary" style="width:100%">
+        <div class="summary-row"><span class="summary-key">Pickup</span><span class="summary-val" id="conf-pickup">—</span></div>
+        <div class="summary-row"><span class="summary-key">Drop</span><span class="summary-val" id="conf-drop">—</span></div>
+        <div class="summary-row"><span class="summary-key">Shuttle</span><span class="summary-val" id="conf-shuttle-id" style="color:var(--orange)">—</span></div>
+        <div class="summary-row"><span class="summary-key">Fare</span><span class="summary-val" style="color:var(--orange)">₹20</span></div>
+      </div>
+      <button class="secondary-btn" onclick="resetAll()">+ Book Another Ride</button>
+      <button class="danger-btn" onclick="cancelCurrentRide()">✕ Cancel This Ride</button>
+      <div class="bottom-pad"></div>
+    </div>
+  </div>
+
+
+  <!-- ═══ SCREEN 4: WALLET ═══ -->
+  <div class="screen" id="screen-wallet">
+    <div class="statusbar"><span>9:41</span><span>●●● WiFi 🔋</span></div>
+    <div class="header">
+      <div class="header-left">
+        <div class="avatar">💳</div>
+        <div><div class="header-title">My Wallet</div><div class="header-sub">Ride History</div></div>
+      </div>
+      <button class="bell-btn" onclick="showToast('No new notifications')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      </button>
+    </div>
+    <div class="wallet-body" id="wallet-body"></div>
+    <div class="navbar">
+      <div class="nav-item" onclick="switchTab('book')"><div class="nav-icon">🚌</div><span>Book</span></div>
+      <div class="nav-item active" onclick="switchTab('wallet')"><div class="nav-icon" style="background:var(--orange)">💳</div><span style="color:var(--orange)">My Rides</span></div>
+      <div class="nav-item" onclick="switchTab('profile')"><div class="nav-icon">👤</div><span>Profile</span></div>
+    </div>
+  </div>
+
+
+  <!-- ═══ SCREEN 5: PROFILE ═══ -->
+  <div class="screen" id="screen-profile">
+    <div class="statusbar"><span>9:41</span><span>●●● WiFi 🔋</span></div>
+    <div class="header">
+      <div class="header-left">
+        <div class="avatar" id="prof-avatar-sm">UNI</div>
+        <div><div class="header-title">My Profile</div><div class="header-sub">Student</div></div>
+      </div>
+    </div>
+    <div class="profile-body">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar-big" id="prof-avatar-big">UNI</div>
+        <div class="profile-name-big" id="prof-name-display">Your Name</div>
+        <div class="profile-roll" id="prof-roll-display">Roll number not set</div>
+      </div>
+      <div>
+        <div class="section-label">Your Details</div>
+        <div class="field-group">
+          <div class="field-row">
+            <div class="field-label">Full Name</div>
+            <input class="field-input" id="prof-name" placeholder="e.g. Arjun Sharma" oninput="updateProfilePreview()"/>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Roll Number</div>
+            <input class="field-input" id="prof-roll" placeholder="e.g. 22BCE1234" oninput="updateProfilePreview()"/>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Block / Hostel</div>
+            <input class="field-input" id="prof-block" placeholder="e.g. A Block, Men's Hostel"/>
+          </div>
+        </div>
+      </div>
+      <button class="confirm-btn" onclick="saveProfile()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Profile
+      </button>
+      <div>
+        <div class="section-label">Your Stats</div>
+        <div class="profile-stats">
+          <div class="stat-pill"><div class="stat-pill-val" id="prof-total-rides">0</div><div class="stat-pill-label">Total Rides</div></div>
+          <div class="stat-pill"><div class="stat-pill-val" id="prof-total-spent">₹0</div><div class="stat-pill-label">Total Paid</div></div>
+        </div>
+      </div>
+      <div class="bottom-pad"></div>
+    </div>
+    <div class="navbar">
+      <div class="nav-item" onclick="switchTab('book')"><div class="nav-icon">🚌</div><span>Book</span></div>
+      <div class="nav-item" onclick="switchTab('wallet')"><div class="nav-icon">💳</div><span>My Rides</span></div>
+      <div class="nav-item active" onclick="switchTab('profile')"><div class="nav-icon" style="background:var(--orange)">👤</div><span style="color:var(--orange)">Profile</span></div>
+    </div>
+  </div>
+
+
+  <!-- PICKER SHEET -->
+  <div class="sheet-overlay" id="sheet" onclick="closeSheet(event)">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="sheet-title">Select Pickup</div>
+      <div class="sheet-sub">Tap a stop to select it</div>
+      <div class="stop-list" id="stop-list"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+</div>
+</div>
+
+<div id="layout-driver">
+  <iframe id="driver-frame" title="Driver app" src="about:blank"></iframe>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
